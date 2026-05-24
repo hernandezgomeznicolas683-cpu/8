@@ -1,0 +1,496 @@
+# <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Juego Matemático PRO</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+}
+
+header{
+    background:#111827;
+    padding:20px;
+    text-align:center;
+}
+
+header h1{
+    color:#38bdf8;
+    font-size:35px;
+}
+
+.container{
+    width:90%;
+    max-width:1000px;
+    margin:auto;
+    margin-top:20px;
+}
+
+.card{
+    background:#1e293b;
+    padding:20px;
+    border-radius:15px;
+    margin-bottom:20px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#38bdf8;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+button:hover{
+    background:#0284c7;
+}
+
+.loginInput{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    margin-top:10px;
+    font-size:16px;
+}
+
+.boardInput{
+    width:60px;
+    height:60px;
+    text-align:center;
+    font-size:24px;
+    border:none;
+    border-radius:10px;
+    margin:5px;
+}
+
+.row{
+    display:flex;
+    justify-content:center;
+}
+
+.hidden{
+    display:none;
+}
+
+.correct{ color:#22c55e; margin-top:15px; text-align:center; }
+.wrong{ color:#ef4444; margin-top:15px; text-align:center; }
+
+.ranking-user{
+    background:#334155;
+    padding:12px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+#rulesBox{
+    background:#334155;
+    padding:15px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+footer{
+    text-align:center;
+    padding:20px;
+    color:#94a3b8;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Juego Matemático PRO</h1>
+</header>
+
+<div class="container">
+
+<!-- 🔐 ACCESO ÚNICO -->
+<div class="card" id="authCard">
+
+    <h2>Acceso al juego</h2>
+
+    <input type="text" id="username" class="loginInput" placeholder="Usuario">
+
+    <input type="password" id="password" class="loginInput" placeholder="Contraseña">
+
+    <button onclick="login()">Iniciar sesión</button>
+
+    <button onclick="register()" style="background:#22c55e">Registrarse</button>
+
+</div>
+
+<!-- 🎮 TEMAS -->
+<div class="card hidden" id="topicsCard">
+
+    <h2>Temas infinitos</h2>
+
+    <button onclick="startGame('magic')">Cuadro mágico</button>
+    <button onclick="startGame('sudoku')">Sudoku</button>
+    <button onclick="startGame('fracciones')">Fracciones</button>
+    <button onclick="startGame('porcentajes')">Porcentajes</button>
+    <button onclick="startGame('pitagoras')">Pitágoras</button>
+    <button onclick="startGame('enteros')">Enteros</button>
+    <button onclick="startGame('conversion')">Conversión</button>
+    <button onclick="startGame('estadistica')">Estadística</button>
+
+    <button onclick="logout()" style="background:#ef4444">Cerrar sesión</button>
+
+</div>
+
+<!-- 🎮 JUEGO -->
+<div class="card hidden" id="gameCard">
+
+    <h2 id="gameTitle"></h2>
+
+    <h3>Puntos: <span id="score">0</span></h3>
+
+    <button onclick="toggleRules()">📘 Reglas</button>
+
+    <div id="rulesBox" class="hidden">
+
+        <p>👉 Resuelve el ejercicio</p>
+        <p>👉 Escribe la respuesta</p>
+        <p>👉 Correcto: +10 puntos</p>
+        <p>👉 Incorrecto: -5 puntos</p>
+        <p>👉 Puedes seguir jugando infinito</p>
+
+    </div>
+
+    <h2 id="resultText" style="text-align:center;margin-top:20px"></h2>
+
+    <div id="board"></div>
+
+    <button onclick="checkBoard()">Verificar</button>
+
+    <button id="nextBtn" class="hidden" onclick="generateBoard()">Siguiente</button>
+
+    <p id="message"></p>
+
+</div>
+
+<!-- 🏆 RANKING -->
+<div class="card">
+    <h2>Ranking</h2>
+    <div id="rankingList"></div>
+</div>
+
+</div>
+
+<footer>
+    Nicolas Hernandez Gomez 7-B
+</footer>
+
+<script>
+
+let currentUser = "";
+let score = 0;
+let currentTopic = "";
+let currentSolution = [];
+
+// 🔥 AUTO LOGIN
+let saved = JSON.parse(localStorage.getItem("mathUser"));
+if(saved){
+    currentUser = saved.name;
+    score = saved.score;
+    showGame();
+}
+
+// 👤 REGISTRO
+function register(){
+
+    let username = document.getElementById("username").value;
+    let password = document.getElementById("password").value;
+
+    if(!username || !password){
+        alert("Completa todos los campos");
+        return;
+    }
+
+    let user = {
+        name: username,
+        password: password,
+        score: 0
+    };
+
+    localStorage.setItem("mathUser", JSON.stringify(user));
+
+    alert("Cuenta creada. Ahora inicia sesión.");
+}
+
+// 🔐 LOGIN
+function login(){
+
+    let username = document.getElementById("username").value;
+    let password = document.getElementById("password").value;
+
+    let user = JSON.parse(localStorage.getItem("mathUser"));
+
+    if(!user){
+        alert("Primero regístrate");
+        return;
+    }
+
+    if(user.name !== username || user.password !== password){
+        alert("Datos incorrectos");
+        return;
+    }
+
+    currentUser = user.name;
+    score = user.score;
+
+    showGame();
+}
+
+// 🎮 MOSTRAR JUEGO
+function showGame(){
+
+    document.getElementById("authCard").classList.add("hidden");
+    document.getElementById("topicsCard").classList.remove("hidden");
+
+    updateScore();
+    updateRanking();
+}
+
+// 🚪 LOGOUT
+function logout(){
+
+    currentUser = "";
+    score = 0;
+
+    localStorage.removeItem("mathUser");
+
+    document.getElementById("authCard").classList.remove("hidden");
+    document.getElementById("topicsCard").classList.add("hidden");
+    document.getElementById("gameCard").classList.add("hidden");
+}
+
+// 🎮 START
+function startGame(topic){
+
+    currentTopic = topic;
+
+    document.getElementById("gameCard").classList.remove("hidden");
+    document.getElementById("gameTitle").innerText = topic.toUpperCase();
+
+    generateBoard();
+}
+
+// 🧠 GENERADOR
+function generateBoard(){
+
+    document.getElementById("nextBtn").classList.add("hidden");
+    document.getElementById("message").innerHTML = "";
+
+    let board = document.getElementById("board");
+    board.innerHTML = "";
+
+    currentSolution = [];
+
+    if(currentTopic === "magic"){
+
+        document.getElementById("resultText").innerText = "Suma mágica 15";
+
+        currentSolution = [[8,1,6],[3,5,7],[4,9,2]];
+        createGrid(3,3);
+    }
+
+    if(currentTopic === "sudoku"){
+
+        document.getElementById("resultText").innerText = "Sin repetir";
+
+        let nums = [1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-0.5);
+
+        currentSolution = [
+            [nums[0],nums[1],nums[2]],
+            [nums[3],nums[4],nums[5]],
+            [nums[6],nums[7],nums[8]]
+        ];
+
+        createGrid(3,3);
+    }
+
+    if(currentTopic === "fracciones"){
+
+        let a = Math.floor(Math.random()*9)+1;
+        let b = Math.floor(Math.random()*9)+1;
+
+        currentSolution = [[a+b]];
+
+        board.innerHTML = `<h2>${a}/10 + ${b}/10</h2>
+        <div class="row"><input id="cell-0-0" class="boardInput"></div>`;
+    }
+
+    if(currentTopic === "porcentajes"){
+
+        let n = Math.floor(Math.random()*200)+1;
+        let p = Math.floor(Math.random()*90)+1;
+
+        currentSolution = [[(n*p)/100]];
+
+        board.innerHTML = `<h2>${p}% de ${n}</h2>
+        <div class="row"><input id="cell-0-0" class="boardInput"></div>`;
+    }
+
+    if(currentTopic === "pitagoras"){
+
+        let a = Math.floor(Math.random()*10)+1;
+        let b = Math.floor(Math.random()*10)+1;
+
+        currentSolution = [[Math.sqrt(a*a+b*b).toFixed(1)]];
+
+        board.innerHTML = `<h2>${a} y ${b}</h2>
+        <div class="row"><input id="cell-0-0" class="boardInput"></div>`;
+    }
+
+    if(currentTopic === "enteros"){
+
+        let a = Math.floor(Math.random()*100)-50;
+        let b = Math.floor(Math.random()*100)-50;
+
+        currentSolution = [[a+b]];
+
+        board.innerHTML = `<h2>${a} + ${b}</h2>
+        <div class="row"><input id="cell-0-0" class="boardInput"></div>`;
+    }
+
+    if(currentTopic === "conversion"){
+
+        let km = Math.floor(Math.random()*20)+1;
+
+        currentSolution = [[km*1000]];
+
+        board.innerHTML = `<h2>${km} km a metros</h2>
+        <div class="row"><input id="cell-0-0" class="boardInput"></div>`;
+    }
+
+    if(currentTopic === "estadistica"){
+
+        let a = Math.floor(Math.random()*20)+1;
+        let b = Math.floor(Math.random()*20)+1;
+        let c = Math.floor(Math.random()*20)+1;
+
+        currentSolution = [[((a+b+c)/3).toFixed(1)]];
+
+        board.innerHTML = `<h2>Promedio ${a}, ${b}, ${c}</h2>
+        <div class="row"><input id="cell-0-0" class="boardInput"></div>`;
+    }
+}
+
+// 🧮 GRID
+function createGrid(r,c){
+
+    let board = document.getElementById("board");
+
+    for(let i=0;i<r;i++){
+        let row = document.createElement("div");
+        row.className="row";
+
+        for(let j=0;j<c;j++){
+            let input = document.createElement("input");
+            input.className="boardInput";
+            input.id=`cell-${i}-${j}`;
+            row.appendChild(input);
+        }
+
+        board.appendChild(row);
+    }
+}
+
+// ✅ CHECK
+function checkBoard(){
+
+    let ok = true;
+
+    for(let i=0;i<currentSolution.length;i++){
+        for(let j=0;j<currentSolution[i].length;j++){
+
+            let val = document.getElementById(`cell-${i}-${j}`).value;
+
+            if(val != currentSolution[i][j]){
+                ok = false;
+            }
+        }
+    }
+
+    let msg = document.getElementById("message");
+
+    if(ok){
+        score += 10;
+        msg.innerHTML = "✔ Correcto";
+        msg.className = "correct";
+    }else{
+        score -= 5;
+        msg.innerHTML = "✖ Incorrecto";
+        msg.className = "wrong";
+    }
+
+    updateScore();
+    saveScore();
+    updateRanking();
+}
+
+// 💾 SAVE
+function saveScore(){
+    let user = JSON.parse(localStorage.getItem("mathUser"));
+    if(user){
+        user.score = score;
+        localStorage.setItem("mathUser", JSON.stringify(user));
+    }
+}
+
+// 📊 SCORE
+function updateScore(){
+    document.getElementById("score").innerText = score;
+}
+
+// 🏆 RANKING
+function updateRanking(){
+
+    let user = JSON.parse(localStorage.getItem("mathUser"));
+
+    let box = document.getElementById("rankingList");
+
+    if(!user){
+        box.innerHTML = "Sin jugadores";
+        return;
+    }
+
+    box.innerHTML = `
+        <div class="ranking-user">
+            1. ${user.name} - ${user.score} pts
+        </div>
+    `;
+}
+
+// 📘 RULES
+function toggleRules(){
+    document.getElementById("rulesBox").classList.toggle("hidden");
+}
+
+// INIT
+updateRanking();
+
+</script>
+
+</body>
+</html>
